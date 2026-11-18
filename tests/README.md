@@ -153,7 +153,10 @@ Two-Tower và hồi quy neural chạy bằng Python host, không cần Spark/GPU
 ```powershell
 python -m unittest discover -s tests -p test_kaggle_two_tower.py
 python -m unittest discover -s tests -p test_kaggle_neural_recommendation.py
+python -m unittest discover -s tests -p test_kaggle_benchmark.py
 ```
+
+`test_kaggle_benchmark.py` tạo bộ fixture 9 mô hình chuẩn `gold_recommendation_results_v1` để kiểm tra gate thiếu mô hình (`allow_partial_models=False/True`), kiểm tra checksum/Gold/Popularity parity, đối chiếu tính tay `paired_ci`, `Jaccard@10`, Pareto frontier, sinh 7 biểu đồ PNG, tổng hợp liên ngành `compare_across_categories` và đồng bộ source/output của 3 notebook `12–14`.
 
 Two-Tower kiểm tra hai encoder/cached dot-product, missing text, temporal features,
 training/refit, resume, validation-before-test và notebook 11 tự chứa. Fixtures ở

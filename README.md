@@ -61,7 +61,13 @@ Wrapper không tự khởi động HDFS, build image hoặc compact đĩa. Nó k
 Notebook train trên Kaggle: [07 ALS](notebooks/07_kaggle_als_full.ipynb),
 [08 Content-based](notebooks/08_kaggle_content_based.ipynb),
 [09 NCF/NeuMF](notebooks/09_kaggle_ncf.ipynb),
-[10 DeepFM D0/D1/D2](notebooks/10_kaggle_deepfm.ipynb).
+[10 DeepFM D0/D1/D2](notebooks/10_kaggle_deepfm.ipynb),
+[11 Two-Tower TT0/TT1/TT2](notebooks/11_kaggle_two_tower.ipynb).
+Notebook benchmark & phân tích kết quả theo từng ngành trên CPU Kaggle:
+[12 All Beauty](notebooks/12_kaggle_benchmark_all_beauty.ipynb),
+[13 Video Games](notebooks/13_kaggle_benchmark_video_games.ipynb),
+[14 Industrial and Scientific](notebooks/14_kaggle_benchmark_industrial.ipynb)
+(xem [hướng dẫn mục 15](docs/kaggle-recommendation-plan.md#15-vận-hành-bộ-3-notebook-benchmark--phân-tích-1214)).
 Các notebook neural có train/validation/refit-test, checkpoint/resume và upload
 Dataset private; hướng dẫn và giới hạn ở [kế hoạch/vận hành](docs/kaggle-recommendation-plan.md#10-vận-hành-notebook-ncf-và-deepfm-đã-triển-khai).
 Mặc định compact: một trial, ID dim 8, MLP [32,16], projection 16; trần 20

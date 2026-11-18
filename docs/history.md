@@ -305,3 +305,19 @@ Kiểm chứng cuối: 14 kiểm tra neural đạt, gồm compact parameter coun
 qua. Graphify đã refresh thành công qua container tools (không khởi động HDFS
 hoặc đổi volumes), graph gồm 858 nodes. Notebook/source sync và các controls
 thực thi trong cell cấu hình đều khớp mặc định compact.
+
+## 13/11/2026 — Bộ 3 notebook Benchmark & Phân tích RQ1–RQ7 (12–14)
+
+- Tạo shared benchmark/analytics helper [kaggle_benchmark.py](file:///c:/Study/Big%20data/%C4%90%E1%BB%93%20%C3%A1n/project/notebooks/kaggle_benchmark.py) (không phụ thuộc `torch`/`implicit`, chạy được trên Kaggle CPU session) gồm:
+  - Các gate kiểm chứng `verify_bundle_integrity`, `verify_gold_alignment` (đối chiếu `gold` signature từ `data_manifest.json` / `category_manifest.json`), và `verify_population_parity` (đối chiếu `queries`, `warm_full`, `popularity_per_query.parquet`, và item space `n_items` giữa các model).
+  - Hỗ trợ `ALLOW_PARTIAL_MODELS = False` (mặc định yêu cầu đủ 9 model `Pop`, `BPR`, `ALS`, `NCF`, `TT0`, `TT1`, `D0`, `D1`, `D2`) hoặc `True` cho chế độ tạm thời (ghi `partial_mode = true` và `missing_models` vào `benchmark_manifest.json`).
+  - Tính đủ bảng số liệu cho `RQ1–RQ7` (`overall_leaderboard.csv`, `paired_significance_all.csv`, `paired_delta_summary.csv`, `cold_start_breakdown.csv`, `segment_breakdown.csv`, `popularity_bias_summary.csv`, `validation_vs_test.csv`, `training_diagnostics.csv`, `compute_efficiency.csv`, `category_summary.csv`), 7 biểu đồ PNG (`fig1`–`fig7`), `EXECUTIVE_SUMMARY.md`, và `compare_across_categories` (tổng hợp macro-average `NDCG@10` và thứ hạng Borda khi gắn đủ kết quả nhiều category).
+- Tạo script sinh notebook [Build-BenchmarkNotebooks.py](file:///c:/Study/Big%20data/%C4%90%E1%BB%93%20%C3%A1n/project/tools/gold/Build-BenchmarkNotebooks.py) và build ra 3 notebook rỗng output (`execution_count=None`, `outputs=[]`) nhúng `kaggle_recommendation.py` + `kaggle_benchmark.py`:
+  - [12_kaggle_benchmark_all_beauty.ipynb](file:///c:/Study/Big%20data/%C4%90%E1%BB%93%20%C3%A1n/project/notebooks/12_kaggle_benchmark_all_beauty.ipynb)
+  - [13_kaggle_benchmark_video_games.ipynb](file:///c:/Study/Big%20data/%C4%90%E1%BB%93%20%C3%A1n/project/notebooks/13_kaggle_benchmark_video_games.ipynb)
+  - [14_kaggle_benchmark_industrial.ipynb](file:///c:/Study/Big%20data/%C4%90%E1%BB%93%20%C3%A1n/project/notebooks/14_kaggle_benchmark_industrial.ipynb)
+- Tạo bộ test [test_kaggle_benchmark.py](file:///c:/Study/Big%20data/%C4%90%E1%BB%93%20%C3%A1n/project/tests/test_kaggle_benchmark.py) và cập nhật tài liệu điều hướng ([project-map.md](file:///c:/Study/Big%20data/%C4%90%E1%BB%93%20%C3%A1n/project/docs/project-map.md), [README.md](file:///c:/Study/Big%20data/%C4%90%E1%BB%93%20%C3%A1n/project/README.md), [tests/README.md](file:///c:/Study/Big%20data/%C4%90%E1%BB%93%20%C3%A1n/project/tests/README.md), [kaggle-recommendation-plan.md](file:///c:/Study/Big%20data/%C4%90%E1%BB%93%20%C3%A1n/project/docs/kaggle-recommendation-plan.md)).
+- Kiểm chứng:
+  - `python -X utf8 tools/gold/Build-BenchmarkNotebooks.py` thoát mã `0`, sinh đủ 3 notebook `12–14`.
+  - `python -X utf8 -m unittest discover -s tests -p "test_kaggle_benchmark.py" -v`: `5/5` kiểm tra đạt (`67.095s`).
+  - `python -X utf8 -m unittest tests.test_kaggle_recommendation tests.test_kaggle_neural_recommendation tests.test_kaggle_two_tower tests.test_kaggle_benchmark -v`: `41` kiểm tra chạy (`120.913s`), `OK (skipped=2)` (2 test opt-in bị bỏ qua; lưu ý khi chạy `discover -p "test_kaggle_*.py"` trong sandbox Windows, `test_kaggle_text_embeddings.py` gặp `[WinError 5] Access is denied` khi `os.link` tới `%TEMP%` ngoài workspace).

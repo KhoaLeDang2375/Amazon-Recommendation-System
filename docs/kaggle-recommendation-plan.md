@@ -1179,3 +1179,40 @@ item blocks, train/validation/refit thật trên Parquet fixture, unknown-user
 fallback, temporal anchors, epoch resume bitwise, test gate, thứ tự validation
 trước test và notebook source/config sync. Chạy thêm regression neural cho
 NCF/D0/D1/D2. Chưa đo inference/training CUDA, throughput hoặc peak VRAM trên T4.
+
+## 15. Vận hành bộ 3 notebook Benchmark & Phân tích (12–14)
+
+Ba notebook tổng hợp benchmark theo từng category (chạy trên Kaggle CPU session,
+không cần GPU, `torch` hay `implicit`) dùng shared helper [kaggle_benchmark.py](file:///c:/Study/Big%20data/%C4%90%E1%BB%93%20%C3%A1n/project/notebooks/kaggle_benchmark.py)
+và script sinh notebook [Build-BenchmarkNotebooks.py](file:///c:/Study/Big%20data/%C4%90%E1%BB%93%20%C3%A1n/project/tools/gold/Build-BenchmarkNotebooks.py):
+
+- [12_kaggle_benchmark_all_beauty.ipynb](file:///c:/Study/Big%20data/%C4%90%E1%BB%93%20%C3%A1n/project/notebooks/12_kaggle_benchmark_all_beauty.ipynb) — `TARGET_CATEGORY = "All_Beauty"`
+- [13_kaggle_benchmark_video_games.ipynb](file:///c:/Study/Big%20data/%C4%90%E1%BB%93%20%C3%A1n/project/notebooks/13_kaggle_benchmark_video_games.ipynb) — `TARGET_CATEGORY = "Video_Games"`
+- [14_kaggle_benchmark_industrial.ipynb](file:///c:/Study/Big%20data/%C4%90%E1%BB%93%20%C3%A1n/project/notebooks/14_kaggle_benchmark_industrial.ipynb) — `TARGET_CATEGORY = "Industrial_and_Scientific"`
+
+### Input Datasets cần gắn trên Kaggle
+
+- Gold Data Dataset (chứa `users/eval_queries_test`, `users/eval_queries_val`, `items`, `interactions`, `data_manifest.json`).
+- Dataset hoặc output từ các notebook thực nghiệm `07–11` (`run_manifest.json`, `metrics.parquet`, `bootstrap_summary.parquet`, `per_query_test.parquet`, `per_query_val.parquet`, `predictions_test.parquet`, `item_eval.parquet`, và tùy chọn `tuning.parquet`, `trial.json`, `fit_budget.json`, `validation.csv`, `loss.csv`, `features.json`, `selection.json` cho neural/deep models).
+
+### Tham số chính trong cell cấu hình
+
+- `ALLOW_PARTIAL_MODELS = False`: mặc định kiểm tra đủ 9 model (`Pop`, `BPR`, `ALS`, `NCF`, `TT0`, `TT1`, `D0`, `D1`, `D2`). Đổi thành `True` nếu chỉ muốn phân tích tạm thời khi chưa có đủ 9 model (`benchmark_manifest.json` sẽ ghi `partial_mode = true` và `missing_models`).
+- `RUN_ROOTS`: danh sách đường dẫn quét artifact kết quả (mặc định `/kaggle/input` và `/kaggle/working/runs`).
+- `BOOTSTRAP_RESAMPLES = 1000`, `SEED = 42`, `TOP_K = 10`: cấu hình kiểm định bootstrap paired CI (`95%`) và xếp hạng `Top-10`.
+- `ENABLE_CROSS_CATEGORY_SYNTHESIS = False`: bật `True` khi đã gắn kết quả cả 3 category để chạy thêm `compare_across_categories` (tổng hợp macro-average `NDCG@10`, thứ hạng Borda, và thống kê win/loss giữa các họ mô hình).
+
+### Artifact sinh ra trong `/kaggle/working/benchmark/<category>/`
+
+- `tables/`: `overall_leaderboard.csv`, `paired_significance_all.csv`, `paired_delta_summary.csv`, `cold_start_breakdown.csv`, `segment_breakdown.csv`, `popularity_bias_summary.csv`, `validation_vs_test.csv`, `training_diagnostics.csv`, `compute_efficiency.csv`, `category_summary.csv`.
+- `charts/`: 7 biểu đồ PNG (`fig1_overall_leaderboard.png`, `fig2_significance_heatmap.png`, `fig3_cold_start_interaction.png`, `fig4_user_segment_sensitivity.png`, `fig5_accuracy_vs_novelty_tradeoff.png`, `fig6_val_to_test_and_learning.png`, `fig7_compute_pareto.png`).
+- `EXECUTIVE_SUMMARY.md` & `benchmark_manifest.json`: tóm tắt kiểm chứng dữ liệu, câu trả lời định lượng cho `RQ1–RQ7`, và manifest cấu hình/trạng thái gate.
+
+### Lệnh rebuild & kiểm thử local (PowerShell)
+
+```powershell
+Set-Location project
+python -X utf8 tools/gold/Build-BenchmarkNotebooks.py
+python -X utf8 -m unittest discover -s tests -p "test_kaggle_benchmark.py" -v
+python -X utf8 -m unittest discover -s tests -p "test_kaggle_*.py" -v
+```
