@@ -8,6 +8,7 @@
 | Mục tiêu học thuật/backlog nhóm | [kế hoạch tổng quát](../../doc/KE_HOACH_TONG_QUAT.md), ngoài Git root |
 | Service, port, mount, tài nguyên | [compose.yaml](../compose.yaml), [DataNodes overlay](../compose.datanodes.yaml), [EDA overlay](../compose.eda-light.yaml), [.env.example](../.env.example) |
 | Kiến trúc hiện tại và phần chưa triển khai | [architecture.md](architecture.md) |
+| Database Schema PostgreSQL (4 bảng & ERD) | [database-schema.md](database-schema.md), [schema.sql](../tools/warehouse/schema.sql), [bootstrap](../tools/warehouse/bootstrap_warehouse.py) |
 | Download/put/Flume/manifests/retention | [data-management.md](data-management.md), [ingestion](../ingestion/README.md) |
 | Scope loaders | [Python](../ingestion/scripts/dataset_scope.py), [PowerShell](../ingestion/scripts/Get-ExperimentScope.ps1) |
 | Raw Video metadata finalized | [manifest](../ingestion/manifests/video_games_metadata.v1.json) |
