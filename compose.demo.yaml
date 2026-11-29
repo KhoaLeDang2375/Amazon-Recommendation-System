@@ -1,0 +1,34 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    hostname: postgres
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-bigdata}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-bigdata_rcm}
+      POSTGRES_DB: ${POSTGRES_DB:-rcm_warehouse}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-bigdata} -d ${POSTGRES_DB:-rcm_warehouse}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 5s
+    mem_limit: 512m
+    cpus: 1
+
+  hdfs-init:
+    environment:
+      DATASET_NAME: ${DEMO_DATASET_NAME:-web_events}
+      DATASET_VERSION: ${DEMO_DATASET_VERSION:-v1}
+
+  flume:
+    environment:
+      DATASET_NAME: ${DEMO_DATASET_NAME:-web_events}
+      DATASET_VERSION: ${DEMO_DATASET_VERSION:-v1}
+
+volumes:
+  postgres_data:
+    name: ${POSTGRES_VOLUME:-hadoop-demo_postgres_data}

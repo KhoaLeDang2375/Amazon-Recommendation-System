@@ -5,6 +5,7 @@ artifacts/analytics/*
 !artifacts/analytics/.gitkeep
 artifacts/models/*
 !artifacts/models/.gitkeep
+artifacts/serving/
 graphify-out/cache/
 graphify-out/.graphify_root
 graphify-out/manifest.json
@@ -26,3 +27,20 @@ outputs/eda-reclaim-result.json
 
 outputs/eda_model_readiness/
 outputs/als_baseline/
+outputs/benchmark/
+apps/web/node_modules/
+apps/web/dist/
+.agent/
+.agents/
+.claude/
+.devin/
+.gemini/
+.grok/
+.hermes/
+.kiro/
+.qoder/
+.rovodev/
+.vibe/
+.taste-skill/
+.impeccable/
+
