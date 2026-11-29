@@ -31,6 +31,7 @@
 | Fixture và regression | [tests/README.md](../tests/README.md) |
 | Bằng chứng có ngày, migration/checksum | [history.md](history.md) |
 | Hồ sơ đợt cleanup đã hoàn thành pha 0–6 | [KE_HOACH_DON_DEP_REPO.md](KE_HOACH_DON_DEP_REPO.md) |
+| Đề cương báo cáo đồ án (7 mục, chuẩn IEEE) | [report-outline.md](report-outline.md) |
 | Graph/code navigation | [graphify.md](graphify.md), [refresh](../tools/graphify/Refresh-Graph.ps1), [GRAPH_REPORT](../graphify-out/GRAPH_REPORT.md) |
 
 Raw thật: /project/raw/<category_lower>_{reviews,metadata}/v1; chỉ sáu dataset thuộc thực nghiệm. Pha 5 ngày 14/10/2026 đã dọn Sports/Toys/Health khỏi HDFS và staging; inventory/bằng chứng ở outputs/validation/phase5-20261014/, không commit. Testing: /project/testing/{raw,processed,analytics}/smoke/v1, legacy riêng. Silver ba category đã complete ngày 16/10/2026; pilot ALS trên mẫu Silver chạy ngày 22/10/2026. Pipeline Gold tổng quát và web chưa triển khai.
