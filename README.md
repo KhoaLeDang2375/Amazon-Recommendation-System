@@ -1,125 +1,153 @@
-# Đồ án Big Data — Hệ thống Gợi ý Sản phẩm Amazon Reviews 2023
+# Xây dựng Pipeline Dữ liệu lớn (Big Data) và Đánh giá Hệ thống Gợi ý Sản phẩm Đa ngành trên Bộ dữ liệu Amazon Reviews 2023
 
-## Bài toán và dữ liệu
+**Trường Đại học Công nghệ Thông tin — ĐHQG-HCM**  
+**Khoa:** Khoa học và Kỹ thuật Thông tin  
+**Môn học:** Dữ liệu lớn (*Big Data*) · **Giảng viên hướng dẫn:** TS. Hà Minh Tân
 
-Khi danh mục sản phẩm và lượng đánh giá tăng, người dùng khó tìm được sản phẩm phù hợp; hệ thống gợi ý hỗ trợ cá nhân hóa việc lựa chọn và khám phá sản phẩm. Đề tài xây dựng pipeline Big Data đầu-cuối (`Bronze → Silver → Gold → Warehouse & Serving`) để khai thác dữ liệu đánh giá và thông tin sản phẩm thuộc ba ngành hàng **All Beauty**, **Video Games** và **Industrial and Scientific** của bộ dữ liệu **Amazon Reviews 2023**.
-
-Phạm vi chuẩn nằm trong [experiment-scope.json](ingestion/manifests/experiment-scope.json): ba ngành hàng, hai bảng `reviews` và `metadata`, tổng **7.136.947.646 bytes (~7,14 GB / 6,65 GiB JSONL không nén)** gồm **10.509.148** dòng review thô và **677.423** bản ghi metadata. Quy mô thực nghiệm này chạy trên cụm Docker đơn máy chủ (`1 NameNode + 3 DataNodes`, replication 1) kết hợp huấn luyện/benchmark trên Kaggle GPU T4 × 2; chưa phải bằng chứng benchmark mở rộng trên nhiều máy vật lý.
-
-## Trạng thái hiện tại (Hoàn thiện pipeline, benchmark & ứng dụng Demo)
-
-- **Hạ tầng lưu trữ & Ingestion (Bronze):** Cụm HDFS `hadoop-demo` (`1 NameNode + 3 DataNodes`, replication 1), nhánh nhập lô trực tiếp (`staging → direct HDFS put → raw`) và nhánh **Apache Flume** (`SpoolDir → File Channel → HDFS Sink`) phục vụ metadata Video Games và luồng sự kiện trực tiếp `web_events`.
-- **EDA & Khóa giao thức đánh giá:** Ba lượt EDA full-category hoàn tất ngày 14/10/2026; EDA bổ sung trên Silver (18/10/2026) và Cutoff Study trên toàn bộ 27 tổ hợp (30/10/2026) đã khóa giao thức chống rò rỉ thời gian `fixed_origin_first_next_all_reviews_6m_v1` ([gold_protocol.json](processing/gold_protocol.json)): validation nửa đầu 2021 (`[2021-01-01, 2021-07-01)`), refit trước 2022 và test nửa đầu 2022 (`[2022-01-01, 2022-07-01)`), cùng cửa sổ 181 ngày UTC.
-- **Tầng Silver (Parquet Snappy trên HDFS):** Hoàn tất cả ba ngành ngày 16/10/2026 — **10.395.239** reviews sạch, **677.423** dòng catalog, loại **113.909** bản sao chính xác (*exact dedup*), `quarantine = 0`, tổng **~4,14 GiB** Parquet, đã đối soát read-back và `fsck HEALTHY`. Xem [silver.md](docs/silver.md).
-- **Tầng Gold & Embeddings ngữ nghĩa:** Hoàn tất Gold G0–G2 (`~6,75 GB` Parquet + gói text v2 `title + description`), xuất Kaggle Training Dataset `thoandanh/gold-training-v2` và mã hóa văn bản sản phẩm/review bằng `sentence-transformers/all-MiniLM-L6-v2` (384 chiều, chuẩn hóa L2) trên Kaggle GPU T4 × 2. Xem [gold.md](docs/gold.md).
-- **Huấn luyện & Benchmark đầy đủ (10 phương pháp × 3 ngành):** Hoàn tất đánh giá exact full-catalog ranking (không sampled negatives) cho **9 mô hình + Popularity baseline** (`ALS`, `Content`, `NCF/NeuMF`, `DeepFM D0/D1/D2`, `Two-Tower TT0/TT1/TT2`) trên **519.698** test queries (`112.699` warm-full queries), kéo đầy đủ `22/22` artifacts/ngành (`err=0`) về local qua `Pull-KaggleBenchmark.py`:
-
-| Ngành hàng | Test Queries (`all` / `warm_full`) | Mô hình Champion (`warm_full`) | `warm_full` NDCG@10 | So với Popularity (`warm_full`) |
-| --- | :---: | :--- | :---: | :---: |
-| **All Beauty** | `32.466` / `1.751` | `Content-Based (MiniLM 384-d)` | **0.014306** | `0.004061` (**3,52×**) |
-| **Video Games** | `161.663` / `36.893` | `Two-Tower TT2 (+Text +History)` | **0.007616** | `0.004979` (**1,53×**) |
-| **Industrial & Scientific** | `325.569` / `74.055` | `Implicit ALS (128 factors)` | **0.007736** | `0.006026` (**1,28×**) |
-
-- **Kho dữ liệu Phục vụ, API & Ứng dụng Web Demo:**
-  - **PostgreSQL 16 (`rcm_warehouse`):** 4 bảng `users`, `items`, `reviews`, `recommendations` khai báo trong [compose.demo.yaml](compose.demo.yaml) và [schema.sql](tools/warehouse/schema.sql); chi tiết ERD tại [database-schema.md](docs/database-schema.md).
-  - **FastAPI Serving (`apps/api/`):** Phục vụ gợi ý Cold-Start (Popularity fallback) và Warm Champion theo từng ngành (`Content`, `TT2`, `ALS`), cập nhật cá nhân hóa tức thời theo tương tác Web và tích hợp **Flume Bridge** đồng bộ sự kiện `web_live` sang `data/spool/` → HDFS `/project/raw/web_events/v1`.
-  - **Web Storefront (`apps/web/`):** Giao diện React + Vite + Tailwind gồm cửa hàng gợi ý (`StorefrontView`), chi tiết & đánh giá sản phẩm (`ItemDetailDrawer`), bảng phân tích kết quả benchmark (`BenchmarkView`) và giám sát luồng Flume (`FlumePipelineView`).
-- **Báo cáo đồ án:** Đề cương chi tiết 7 mục (chuẩn IEEE) đã được cập nhật tại [docs/report-outline.md](docs/report-outline.md) để nhóm rà soát và duyệt.
+| Họ và tên | MSSV | Phụ trách chính |
+| :--- | :---: | :--- |
+| **Lê Đăng Khoa** | `23520740` | Nghiên cứu phương pháp gợi ý, huấn luyện mô hình trên Kaggle GPU và đánh giá thuật toán |
+| **Nguyễn Đức Kiên** | `23520800` | Thiết kế kiến trúc hạ tầng Big Data (Docker, HDFS, Flume, PySpark) và xử lý dữ liệu Medallion |
+| **Trình Như Hinh** | `23520499` | Xây dựng kho dữ liệu PostgreSQL 16, FastAPI Serving, giao diện Web Demo và đồng bộ sự kiện |
 
 ---
 
-## Bắt đầu nhanh — PowerShell host
+## 1. Giới thiệu bài toán và kiến trúc hệ thống
 
-Chạy tại Git root **project/**; không chạy script tương đối từ `C:/Windows/system32`.
+Đồ án giải quyết bài toán gợi ý Top-$K$ sản phẩm tiếp theo theo mốc thời gian (*Next-Item Recommendation*) trên ba ngành hàng có đặc trưng dữ liệu khác biệt của bộ dữ liệu **Amazon Reviews 2023**: **All Beauty** (siêu thưa), **Video Games** (giàu tương tác và văn bản *review*) và **Industrial and Scientific** (danh mục lớn hơn 364 nghìn sản phẩm ứng viên).
 
-### 1. Kiểm tra và khởi động hạ tầng HDFS
+Phạm vi dữ liệu chuẩn được khai báo trong [experiment-scope.json](ingestion/manifests/experiment-scope.json), gồm tổng cộng **7,14 GB (6,65 GiB) JSONL thô** với **10.509.148** dòng *review* và **677.423** bản ghi *metadata*. Toàn bộ hệ thống được tổ chức thành 4 tầng liên kết:
+
+1. **Tầng lưu trữ thô & thu thập sự kiện (Bronze):** Cụm HDFS `hadoop-demo` (`1 NameNode + 3 DataNodes`, `replication = 1`), nạp lô trực tiếp (*Direct HDFS Put*) kèm kiểm chứng SHA-256 và nhánh **Apache Flume** (`SpoolDir → File Channel → HDFS Sink`) thu thập luồng sự kiện `web_events`.
+2. **Tầng làm sạch & chuẩn hóa dữ liệu (Silver & Gold — PySpark 3.5.6):** Vận hành ổn định trong giới hạn `2 CPU / 2 GiB RAM` cục bộ; khử trùng lặp *canonical JSON* SHA-256 thu được **10.395.239** *reviews* sạch (`4,14 GiB` Parquet Snappy, `0` dòng lỗi cấu trúc, `0` OOM); tách tập theo mốc thời gian cố định chống *data leakage* (Validation nửa đầu 2021, Refit và Test nửa đầu 2022, cửa sổ 181 ngày UTC — [gold_protocol.json](processing/gold_protocol.json)).
+3. **Tầng trích xuất ngữ nghĩa & đánh giá mô hình (Kaggle GPU T4 × 2):** Mã hóa văn bản bằng `all-MiniLM-L6-v2` (384 chiều, *chunk-mean pooling*) và chấm điểm *exact full-catalog ranking* cho **10 phương pháp gợi ý** (`Popularity`, `Implicit ALS`, `Content-Based`, `NCF/NeuMF`, `DeepFM D0/D1/D2`, `Two-Tower TT0/TT1/TT2`) trên **519.698** truy vấn kiểm thử (`112.699` truy vấn `warm_full`):
+
+| Ngành hàng | Truy vấn Test (`all` / `warm_full`) | Mô hình chủ lực (`warm_full`) | `warm_full` NDCG@10 | So với `Popularity` |
+| :--- | :---: | :--- | :---: | :---: |
+| **All Beauty** | `32.466` / `1.751` | `Content-Based (MiniLM 384-d)` | **0,014306** | `0,004061` (**3,52×**) |
+| **Video Games** | `161.663` / `36.893` | `Two-Tower TT2 (+Text +History)` | **0,007616** | `0,004979` (**1,53×**) |
+| **Industrial & Scientific** | `325.569` / `74.055` | `Implicit ALS (128 factors)` | **0,007736** | `0,006026` (**1,28×**) |
+
+4. **Tầng Kho dữ liệu phục vụ & Ứng dụng Web Demo:** Kho dữ liệu **PostgreSQL 16** (`rcm_warehouse`, 4 bảng `items`, `users`, `reviews`, `recommendations`), backend **FastAPI** định tuyến mô hình chủ lực theo từng ngành kết hợp cập nhật trọng số tương tác tức thời theo phiên, giao diện **React + Vite + Tailwind** và cầu nối đồng bộ sự kiện trực tuyến qua Flume về lại HDFS `/project/raw/web_events/v1`.
+
+---
+
+## 2. Hướng dẫn dựng lại và khởi chạy hệ thống
+
+> **Lưu ý môi trường:** Toàn bộ lệnh PowerShell bên dưới chạy trên **Host Windows PowerShell** tại thư mục gốc của repo (`project/`). Yêu cầu cài sẵn **Docker Desktop** (bật WSL2 backend), **Python >= 3.10** và **Node.js >= 18**.
+
+### Bước 0. Chuẩn bị biến môi trường và cài đặt thư viện cục bộ
 
 ~~~powershell
+# 1. Tạo tệp cấu hình môi trường Docker (nếu chưa có)
 if (-not (Test-Path .env)) { Copy-Item .env.example .env }
-docker compose -f compose.yaml -f compose.datanodes.yaml config --quiet
-docker compose -f compose.yaml -f compose.datanodes.yaml ps -a
+
+# 2. Cài đặt thư viện Python cho tầng Serving API, nạp kho PostgreSQL và kiểm thử
+pip install fastapi uvicorn "psycopg[binary]" psycopg-pool numpy pandas pyarrow scipy scikit-learn kagglehub pytest
+
+# 3. Cài đặt gói giao diện Web React/Vite
+Push-Location apps/web
+npm install
+Pop-Location
 ~~~
 
-Nếu các container HDFS đang dừng:
+### Bước 1. Khởi động cụm HDFS (1 NameNode + 3 DataNodes) và nạp dữ liệu Bronze
 
 ~~~powershell
-docker compose -f compose.yaml -f compose.datanodes.yaml start namenode datanode1 datanode2 datanode3
+# Kiểm tra cấu hình Compose và khởi động cụm HDFS
+docker compose -f compose.yaml -f compose.datanodes.yaml config --quiet
+docker compose -f compose.yaml -f compose.datanodes.yaml up -d namenode datanode1 datanode2 datanode3 hdfs-init
+
+# Kiểm tra trạng thái các DataNode trong container NameNode
 docker compose exec -T namenode hdfs dfsadmin -report
 ~~~
 
-Không thay volume hoặc giảm số DataNode để tiết kiệm RAM. Hướng dẫn clone mới/build nằm trong [operations.md](docs/operations.md); tải/nhập dữ liệu trong [data-management.md](docs/data-management.md).
+*(Nếu dựng mới hoàn toàn từ máy chưa có dữ liệu gốc trên HDFS: dùng `python ingestion/scripts/download_amazon_hf.py` để tải dữ liệu về `data/staging/` rồi đẩy lên HDFS qua `& ./ingestion/scripts/Put-AmazonRaw.ps1`. Xem chi tiết tại [docs/data-management.md](docs/data-management.md) và [docs/operations.md](docs/operations.md)).*
 
-### 2. Chạy lại batch EDA / Silver / Gold (khi cần)
+### Bước 2. Chạy pipeline xử lý dữ liệu PySpark cục bộ (EDA → Silver → Gold)
+
+Các wrapper PowerShell tự đóng gói container PySpark giới hạn `2 CPU / 2 GiB RAM`, giám sát dung lượng đĩa trống và ghi `manifest.json` kèm mã băm SHA-256. Chạy tuần tự từng ngành hàng (`All_Beauty`, `Video_Games`, `Industrial_and_Scientific`), không chạy song song hai tiến trình Spark cùng lúc:
 
 ~~~powershell
+# 1. Phân tích dữ liệu khám phá (EDA) trên dữ liệu gốc
 & ./tools/eda/Run-Eda.ps1 -Category All_Beauty
+
+# 2. Làm sạch, khử trùng lặp và chuẩn hóa sang tầng Silver (Parquet Snappy)
+& ./tools/silver/Run-Silver.ps1 -Category All_Beauty
+
+# 3. Tạo tập huấn luyện, truy vấn, nhãn và gói văn bản sạch ở tầng Gold
+& ./tools/gold/Run-Gold.ps1 -Category All_Beauty
 ~~~
 
-Wrapper kiểm tra tài nguyên, lưu log và dọn container sở hữu. Xem [eda.md](docs/eda.md), [silver.md](docs/silver.md), [gold.md](docs/gold.md) trước khi chạy; không bật notebook và Spark batch đồng thời.
+### Bước 3. Huấn luyện và đánh giá trên môi trường đám mây (Kaggle GPU T4 × 2)
 
-### 3. Khởi chạy hệ thống Demo (PostgreSQL + Flume + FastAPI + React)
+Các notebook thực thi trên Kaggle nằm trong thư mục `notebooks/`:
+- Trích xuất *embedding* văn bản `all-MiniLM-L6-v2`: [05_kaggle_text_embeddings.ipynb](notebooks/05_kaggle_text_embeddings.ipynb) (đọc kiểm tra local: [06_download_read_embeddings.ipynb](notebooks/06_download_read_embeddings.ipynb)).
+- Huấn luyện & chấm điểm toàn danh mục: [07 ALS](notebooks/07_kaggle_als_full.ipynb), [08 Content-Based](notebooks/08_kaggle_content_based.ipynb), [09 NCF/NeuMF](notebooks/09_kaggle_ncf.ipynb), [10 DeepFM D0–D2](notebooks/10_kaggle_deepfm.ipynb), [11 Two-Tower TT0–TT2](notebooks/11_kaggle_two_tower.ipynb).
+- Tổng hợp kết quả thực nghiệm 3 ngành: [12 All Beauty](notebooks/12_kaggle_benchmark_all_beauty.ipynb), [13 Video Games](notebooks/13_kaggle_benchmark_video_games.ipynb), [14 Industrial](notebooks/14_kaggle_benchmark_industrial.ipynb), kéo kết quả về local qua `python tools/gold/Pull-KaggleBenchmark.py`.
+
+### Bước 4. Khởi chạy hệ thống Serving & Web Demo
+
+**Cách 1 — Chạy tự động toàn bộ bằng 1 lệnh ([Start-Demo.ps1](Start-Demo.ps1)):**
 
 ~~~powershell
-# Khởi động PostgreSQL 16 và nhánh Flume đồng bộ web_events
-docker compose -f compose.yaml -f compose.datanodes.yaml -f compose.demo.yaml up -d postgres flume
+# Tự bật PostgreSQL 16 + HDFS + Flume, tự nạp kho dữ liệu nếu trống, bật FastAPI (8000) và React UI (5173)
+& ./Start-Demo.ps1
 
-# Terminal 1 — FastAPI Serving Backend (cổng 8000)
-uvicorn apps.api.main:app --host 127.0.0.1 --port 8000 --reload
+# Nếu chỉ cần chạy nhanh PostgreSQL + API + Web (tạm bỏ qua cụm HDFS/Flume):
+& ./Start-Demo.ps1 -SkipHadoop
 
-# Terminal 2 — React Web Storefront (cổng 5173)
-cd apps/web
-npm install
-npm run dev
+# Nếu muốn nạp mới lại hoàn toàn 4 bảng PostgreSQL từ dữ liệu Gold:
+& ./Start-Demo.ps1 -Bootstrap
+
+# Xóa nhanh các tương tác bấm thử (web_live) trong 1 giây khi đang chạy Demo:
+Invoke-RestMethod -Method Post -Uri "http://127.0.0.1:8000/api/session/reset"
 ~~~
+
+**Cách 2 — Chạy tách riêng từng cửa sổ PowerShell (để xem log trực tiếp):**
+
+~~~powershell
+# Cửa sổ 1: Bật PostgreSQL 16 và Apache Flume đồng bộ web_events
+docker compose -f compose.yaml -f compose.datanodes.yaml -f compose.demo.yaml up -d postgres hdfs-init flume
+# (Chỉ chạy dòng dưới ở lần đầu khi bảng items trong PostgreSQL chưa có dữ liệu)
+python -X utf8 tools/warehouse/bootstrap_warehouse.py
+
+# Cửa sổ 2: Chạy FastAPI Serving Backend (cổng 8000)
+python -m uvicorn apps.api.main:app --host 127.0.0.1 --port 8000 --reload
+
+# Cửa sổ 3: Chạy giao diện React Vite (cổng 5173)
+cd apps/web
+npm run dev -- --host 127.0.0.1 --port 5173
+~~~
+
+Các địa chỉ truy cập sau khi khởi chạy:
+- **Giao diện Web Demo:** http://127.0.0.1:5173
+- **Tài liệu API (Swagger UI):** http://127.0.0.1:8000/docs
+- **Giao diện quản trị HDFS NameNode:** http://127.0.0.1:9870
+- **Kết nối PostgreSQL 16 (DBeaver / pgAdmin):** `127.0.0.1:5432` · DB `rcm_warehouse` · User `bigdata` · Password `bigdata_rcm`
 
 ---
 
-## Tài liệu và cấu trúc thư mục
-
-### Các notebook huấn luyện & phân tích trên Kaggle
-- Encoding ngữ nghĩa: [05_kaggle_text_embeddings.ipynb](notebooks/05_kaggle_text_embeddings.ipynb), tải/đọc local: [06_download_read_embeddings.ipynb](notebooks/06_download_read_embeddings.ipynb).
-- Huấn luyện mô hình: [07 ALS](notebooks/07_kaggle_als_full.ipynb), [08 Content-based](notebooks/08_kaggle_content_based.ipynb), [09 NCF/NeuMF](notebooks/09_kaggle_ncf.ipynb), [10 DeepFM D0/D1/D2](notebooks/10_kaggle_deepfm.ipynb), [11 Two-Tower TT0/TT1/TT2](notebooks/11_kaggle_two_tower.ipynb).
-- Tổng hợp Benchmark RQ1–RQ7: [12 All Beauty](notebooks/12_kaggle_benchmark_all_beauty.ipynb), [13 Video Games](notebooks/13_kaggle_benchmark_video_games.ipynb), [14 Industrial and Scientific](notebooks/14_kaggle_benchmark_industrial.ipynb).
-
-### Bản đồ tài liệu chính
-
-| Nội dung | Điểm đọc chính |
-| --- | --- |
-| Đề cương báo cáo đồ án (7 mục, chuẩn IEEE) | [report-outline.md](docs/report-outline.md) |
-| Kiến trúc hệ thống và sơ đồ tổng quan | [architecture.md](docs/architecture.md), [Big Data Architecture Infographic.png](docs/Big%20Data%20Architecture%20Infographic.png) |
-| Database Schema PostgreSQL 16 (4 bảng & ERD) | [database-schema.md](docs/database-schema.md), [schema.sql](tools/warehouse/schema.sql) |
-| Scope, tải dữ liệu, ingestion, manifests & retention | [data-management.md](docs/data-management.md) |
-| Đặc tả EDA, Model Readiness & khóa Cutoff | [eda.md](docs/eda.md) |
-| Phân tích EDA và thiết kế processing/Gold | [processing.md](docs/processing.md) |
-| Code, vận hành và kết quả Silver | [silver.md](docs/silver.md) |
-| Hợp đồng Gold G0–G2, Kaggle text & Dataset export | [gold.md](docs/gold.md) |
-| Kế hoạch & vận hành mô hình + Benchmark Kaggle | [kaggle-recommendation-plan.md](docs/kaggle-recommendation-plan.md) |
-| Khởi động/dừng, DataNodes, xử lý lỗi và bảo trì | [operations.md](docs/operations.md) |
-| Bằng chứng kiểm chứng theo ngày | [history.md](docs/history.md) |
-| Điều hướng source và Graphify | [project-map.md](docs/project-map.md), [graphify.md](docs/graphify.md) |
-| Fixture và kiểm thử | [tests/README.md](tests/README.md) |
-| Hồ sơ đợt dọn repo pha 0–6 | [KE_HOACH_DON_DEP_REPO.md](docs/KE_HOACH_DON_DEP_REPO.md) |
-
-### Cấu trúc thư mục
+## 3. Cấu trúc thư mục và tài liệu kỹ thuật
 
 | Thư mục | Vai trò |
-| --- | --- |
-| `infrastructure/` | Dockerfile, cấu hình Hadoop/HDFS, Flume, Spark, Graphify |
-| `ingestion/` | Scope (`experiment-scope.json`), manifests và script tải/nhập |
-| `processing/` | Producer Silver (`silver.py`), Gold (`gold.py`), export Kaggle (`gold_kaggle.py`), contract & protocol |
-| `notebooks/` | Notebook EDA, pilot ALS, mã hóa embedding, train 9 mô hình & benchmark RQ1–RQ7 |
-| `apps/api/` | FastAPI Serving Backend, Champion recommender, Benchmark reader, PostgreSQL pool & Flume bridge |
-| `apps/web/` | Ứng dụng React + Vite + Tailwind (Storefront, BenchmarkView, FlumePipelineView) |
-| `tools/` | Runner PowerShell/Python cho `eda/`, `silver/`, `gold/`, `warehouse/`, `graphify/`, `maintenance/` |
-| `tests/` | Fixture nhỏ và kiểm thử tự động (ingestion, EDA, Silver, Gold, neural, benchmark, demo system) |
-| `docs/` | Tài liệu kỹ thuật, sơ đồ kiến trúc/ERD và đề cương báo cáo |
-| `graphify-out/` | Bản đồ điều hướng codebase được sinh từ Graphify |
-| `data/`, `outputs/`, `artifacts/` | Dữ liệu local, kết quả benchmark/EDA, serving artifacts (không commit payload lớn) |
+| :--- | :--- |
+| `infrastructure/` | Dockerfile và cấu hình cho Hadoop/HDFS, Apache Flume, PySpark |
+| `ingestion/` | Phạm vi dữ liệu (`experiment-scope.json`), manifests và script tải/nạp dữ liệu thô |
+| `processing/` | Mã nguồn xử lý tầng Silver (`silver.py`), tầng Gold (`gold.py`), xuất Kaggle (`gold_kaggle.py`) và cấu hình mốc cắt |
+| `notebooks/` | Notebook EDA, trích xuất *embedding*, huấn luyện 9 mô hình cá nhân hóa và tổng hợp thực nghiệm |
+| `apps/api/` | FastAPI Serving Backend, bộ gợi ý theo ngành hàng, kết nối PostgreSQL và cầu nối đồng bộ Flume |
+| `apps/web/` | Ứng dụng giao diện Web Demo (React + Vite + Tailwind CSS) |
+| `tools/` | Bộ script điều phối PowerShell và Python (`eda/`, `silver/`, `gold/`, `warehouse/`, `maintenance/`) |
+| `tests/` | Tập dữ liệu mẫu (*fixtures*) và bộ kiểm thử tự động cho toàn bộ các chặng |
+| `docs/` | Tài liệu thiết kế chi tiết từng tầng và mã nguồn báo cáo LaTeX (`docs/Báo cáo/`) |
 
----
+### Tài liệu tham chiếu chi tiết trong `docs/`
 
-## Làm việc cùng nhóm
-
-Commit code, cấu hình, manifest quản lý, tài liệu, fixture nhỏ và graph. Dữ liệu lớn, Docker volumes, `.env`, token, output và model payload không đi cùng Git/image. Backup notebook trước khi bỏ output; kiểm tra cả source cells để tránh đưa token vào Git. Dùng `git status`/`git diff` và chọn file có chủ đích; không stage toàn bộ dữ liệu.
-
-Các hướng dẫn an toàn về Git, notebook, replication và khôi phục nằm trong [operations.md](docs/operations.md).
+- Báo cáo đồ án LaTeX (biên dịch trực tiếp trên Overleaf với `pdfLaTeX`): [docs/Báo cáo/main.tex](docs/Báo%20cáo/main.tex)
+- Kiến trúc tổng thể hệ thống: [docs/architecture.md](docs/architecture.md)
+- Thiết kế schema PostgreSQL 16 (4 bảng & ERD): [docs/database-schema.md](docs/database-schema.md), [tools/warehouse/schema.sql](tools/warehouse/schema.sql)
+- Quản lý dữ liệu, nạp lô HDFS & Flume: [docs/data-management.md](docs/data-management.md)
+- Phân tích EDA, tầng Silver & tầng Gold: [docs/eda.md](docs/eda.md), [docs/silver.md](docs/silver.md), [docs/gold.md](docs/gold.md)
+- Kế hoạch huấn luyện & đánh giá mô hình trên Kaggle: [docs/kaggle-recommendation-plan.md](docs/kaggle-recommendation-plan.md)
+- Vận hành cụm Docker, xử lý sự cố và bảo trì: [docs/operations.md](docs/operations.md)
