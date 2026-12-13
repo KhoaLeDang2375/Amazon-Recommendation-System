@@ -6,9 +6,7 @@ artifacts/analytics/*
 artifacts/models/*
 !artifacts/models/.gitkeep
 artifacts/serving/
-graphify-out/cache/
-graphify-out/.graphify_root
-graphify-out/manifest.json
+graphify-out/
 .tools/
 data/staging/*
 !data/staging/.gitkeep
@@ -43,4 +41,11 @@ apps/web/dist/
 .vibe/
 .taste-skill/
 .impeccable/
+
+# Local report drafts & archives (kept outside code submission branch)
+docs/Báo cáo/
+docs/history/
+docs/*.docx
+docs/*.zip
+docs/~$*
 

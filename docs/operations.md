@@ -149,5 +149,3 @@ git diff --cached
 Không stage rộng toàn workspace để tiện. Remote/push dùng repository của nhóm, không tự đặt URL hoặc push trong quy trình kiểm tra. Clone mới đọc README rồi fixture → download/manifest → put missing → verify → EDA một category. Không chạy migration hay publish dữ liệu cũ như setup mặc định.
 
 Dependency trực tiếp và phiên bản image được ghim; chưa khóa digest/base image và toàn bộ dependency bắc cầu. Registry chứa phần mềm, không chứa dữ liệu host. Notebook GPU cloud không tự truy cập hostname/volume/HDFS local; artifact trao đổi cần mapping/version/checksum riêng.
-
-Graphify là công cụ tùy chọn; workflow và giới hạn nằm trong [graphify.md](graphify.md).

@@ -6,7 +6,7 @@ EDA phân tích reviews và metadata của **All_Beauty, Video_Games, Industrial
 
 EDA trả lời: chất lượng/missing, duplicates/conflicts, rating/price/text, thời gian, sparsity/long tail/history, metadata coverage và tác động các gate/split. Nó không sửa raw, tạo processed/features, tự drop/impute hoặc train model. Quy tắc xử lý chỉ chốt sau khi có bằng chứng.
 
-Implementation dùng chung [eda_recommendation.py](../notebooks/eda_recommendation.py); [notebook 02](../notebooks/02_eda_recommendation.ipynb) là entrypoint cấu hình và xem report. [Notebook 01](../notebooks/01_eda.ipynb) giữ nguyên code người dùng để tham khảo. Kế hoạch EDA cũ đã gộp vào tài liệu này; kết quả chạy thực tế theo ngày nằm trong [history.md](history.md). Phân tích ba job complete ngày 14/10/2026 và kế hoạch chuyển sang ETL/snapshot nằm trong [processing.md](processing.md).
+Implementation dùng chung [eda_recommendation.py](../notebooks/eda_recommendation.py); [notebook 02](../notebooks/02_eda_recommendation.ipynb) là entrypoint cấu hình và xem report. [Notebook 01](../notebooks/01_eda.ipynb) giữ nguyên code người dùng để tham khảo. Kế hoạch EDA cũ đã gộp vào tài liệu này. Phân tích ba job complete ngày 14/10/2026 và kế hoạch chuyển sang ETL/snapshot nằm trong [processing.md](processing.md).
 
 ## 2. Chạy an toàn — PowerShell host
 

@@ -43,7 +43,8 @@ Phạm vi dữ liệu chuẩn được khai báo trong [experiment-scope.json](i
 if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 
 # 2. Cài đặt thư viện Python cho tầng Serving API, nạp kho PostgreSQL và kiểm thử
-pip install fastapi uvicorn "psycopg[binary]" psycopg-pool numpy pandas pyarrow scipy scikit-learn kagglehub pytest
+pip install -r requirements.txt
+# (Nếu tải mới dữ liệu thô từ Hugging Face: pip install -r ingestion/requirements-download.txt)
 
 # 3. Cài đặt gói giao diện Web React/Vite
 Push-Location apps/web
@@ -139,12 +140,11 @@ Các địa chỉ truy cập sau khi khởi chạy:
 | `apps/api/` | FastAPI Serving Backend, bộ gợi ý theo ngành hàng, kết nối PostgreSQL và cầu nối đồng bộ Flume |
 | `apps/web/` | Ứng dụng giao diện Web Demo (React + Vite + Tailwind CSS) |
 | `tools/` | Bộ script điều phối PowerShell và Python (`eda/`, `silver/`, `gold/`, `warehouse/`, `maintenance/`) |
-| `tests/` | Tập dữ liệu mẫu (*fixtures*) và bộ kiểm thử tự động cho toàn bộ các chặng |
-| `docs/` | Tài liệu thiết kế chi tiết từng tầng và mã nguồn báo cáo LaTeX (`docs/Báo cáo/`) |
+| `tests/` | Tập dữ liệu mẫu (*fixtures*) và bộ kiểm thử tự động (`pytest -q`) cho toàn bộ các chặng |
+| `docs/` | Tài liệu thiết kế kiến trúc, schema, xử lý dữ liệu và hướng dẫn vận hành từng tầng |
 
 ### Tài liệu tham chiếu chi tiết trong `docs/`
 
-- Báo cáo đồ án LaTeX (biên dịch trực tiếp trên Overleaf với `pdfLaTeX`): [docs/Báo cáo/main.tex](docs/Báo%20cáo/main.tex)
 - Kiến trúc tổng thể hệ thống: [docs/architecture.md](docs/architecture.md)
 - Thiết kế schema PostgreSQL 16 (4 bảng & ERD): [docs/database-schema.md](docs/database-schema.md), [tools/warehouse/schema.sql](tools/warehouse/schema.sql)
 - Quản lý dữ liệu, nạp lô HDFS & Flume: [docs/data-management.md](docs/data-management.md)

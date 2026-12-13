@@ -676,9 +676,7 @@ chiều cần thiết; chiều phù hợp phải được kiểm chứng trên v
 Đã đếm trực tiếp train_pairs của Gold export đã pin, đối chiếu manifest/hash,
 counts và toàn bộ user mapping. Trong phần refit trước 2022, tỷ lệ user có
 đúng một distinct item: All Beauty 93,45%, Video Games 73,42%, Industrial
-78,90%. Bảng đầy đủ theo sáu bins và hai folds ở
-[báo cáo số lượng user](../outputs/analysis/user-history-20261108/USER_HISTORY_REPORT.md).
-Đây là số distinct items/user train, không phải số raw reviews hoặc chỉ nhóm
+78,90%. Đây là số distinct items/user train, không phải số raw reviews hoặc chỉ nhóm
 query warm_full. Không dùng tương tác sau cutoff để quyết định ngưỡng user.
 
 ### 11.2. Profile mặc định: compact_full_users
@@ -1183,12 +1181,12 @@ NCF/D0/D1/D2. Chưa đo inference/training CUDA, throughput hoặc peak VRAM tr�
 ## 15. Vận hành bộ 3 notebook Benchmark & Phân tích (12–14)
 
 Ba notebook tổng hợp benchmark theo từng category (chạy trên Kaggle CPU session,
-không cần GPU, `torch` hay `implicit`) dùng shared helper [kaggle_benchmark.py](file:///c:/Study/Big%20data/%C4%90%E1%BB%93%20%C3%A1n/project/notebooks/kaggle_benchmark.py)
-và script sinh notebook [Build-BenchmarkNotebooks.py](file:///c:/Study/Big%20data/%C4%90%E1%BB%93%20%C3%A1n/project/tools/gold/Build-BenchmarkNotebooks.py):
+không cần GPU, `torch` hay `implicit`) dùng shared helper [kaggle_benchmark.py](../notebooks/kaggle_benchmark.py)
+và script sinh notebook [Build-BenchmarkNotebooks.py](../tools/gold/Build-BenchmarkNotebooks.py):
 
-- [12_kaggle_benchmark_all_beauty.ipynb](file:///c:/Study/Big%20data/%C4%90%E1%BB%93%20%C3%A1n/project/notebooks/12_kaggle_benchmark_all_beauty.ipynb) — `TARGET_CATEGORY = "All_Beauty"`
-- [13_kaggle_benchmark_video_games.ipynb](file:///c:/Study/Big%20data/%C4%90%E1%BB%93%20%C3%A1n/project/notebooks/13_kaggle_benchmark_video_games.ipynb) — `TARGET_CATEGORY = "Video_Games"`
-- [14_kaggle_benchmark_industrial.ipynb](file:///c:/Study/Big%20data/%C4%90%E1%BB%93%20%C3%A1n/project/notebooks/14_kaggle_benchmark_industrial.ipynb) — `TARGET_CATEGORY = "Industrial_and_Scientific"`
+- [12_kaggle_benchmark_all_beauty.ipynb](../notebooks/12_kaggle_benchmark_all_beauty.ipynb) — `TARGET_CATEGORY = "All_Beauty"`
+- [13_kaggle_benchmark_video_games.ipynb](../notebooks/13_kaggle_benchmark_video_games.ipynb) — `TARGET_CATEGORY = "Video_Games"`
+- [14_kaggle_benchmark_industrial.ipynb](../notebooks/14_kaggle_benchmark_industrial.ipynb) — `TARGET_CATEGORY = "Industrial_and_Scientific"`
 
 ### Input Datasets cần gắn trên Kaggle
 

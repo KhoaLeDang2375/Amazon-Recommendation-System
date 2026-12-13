@@ -29,7 +29,6 @@ Metadata Video Games đã qua Flume; direct put giữ nguyên dataset finalized 
 | hdfs-init, các service init | Chuẩn bị đường dẫn/quyền; one-shot, Exited (0) có thể bình thường |
 | flume | Nhập event theo dòng; bật khi cần, state/checkpoint bền vững |
 | spark-notebook | Cùng image cho Jupyter hoặc batch; profile eda |
-| graphify | Công cụ điều hướng, profile tools; CPU 1/RAM 512 MiB |
 
 Một NameNode, **ba DataNode trên cùng host**, replication 1. Base Compose khai báo datanode1; overlay bổ sung datanode2/3. Block hiện có có thể phân bố trên cả ba node; base một node không phải căn cứ để tắt/xóa các node còn lại. Thêm container DataNode không thêm ổ đĩa vật lý; replica cùng host không bảo vệ trước mất cả host.
 

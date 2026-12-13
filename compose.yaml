@@ -128,17 +128,6 @@ services:
     mem_limit: ${SPARK_MEMORY_LIMIT:-4g}
     cpus: ${SPARK_CPUS:-2}
 
-  graphify:
-    profiles: ["tools"]
-    mem_limit: 512m
-    cpus: 1
-    build:
-      context: ./infrastructure/graphify
-    image: bigdata-graphify:0.9.85
-    working_dir: /workspace
-    volumes:
-      - ./:/workspace
-
 volumes:
   namenode_data:
     name: ${NAMENODE_VOLUME:-hadoop-demo_namenode_data}

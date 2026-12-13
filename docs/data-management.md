@@ -115,4 +115,4 @@ Một bản local phục hồi cộng HDFS làm tăng dung lượng logic; spool
 
 Run hoàn tất giữ aggregate/config/report; scratch mới đã bỏ khỏi đường chạy. Log và output lỗi cần thời hạn lưu; không xóa run đang chạy. Hash trace/ID là pseudonymous, không phải bảo đảm ẩn danh để chia sẻ. Backup notebook trước khi clear output và không đưa raw/model/token vào Git.
 
-Xóa file Linux không tự thu nhỏ VHDX Windows; [công cụ bảo trì](operations.md) chỉ chạy thủ công khi cần. Checklist cleanup cụ thể nằm trong [kế hoạch dọn repo](KE_HOACH_DON_DEP_REPO.md).
+Xóa file Linux không tự thu nhỏ VHDX Windows; [công cụ bảo trì](operations.md) chỉ chạy thủ công khi cần.

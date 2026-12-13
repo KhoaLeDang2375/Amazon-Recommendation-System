@@ -521,7 +521,7 @@ Cold-user/cold-item rates giao nhau, không cộng. Threshold retention là toà
 - Source khác main_category: Video Games 2.880.571/4.624.615 reviews mang Video Games; Industrial 2.562.216/5.183.005 mang Industrial & Scientific; All Beauty có 7.162 reviews Premium Beauty. Không tự lọc lại nguồn theo nhãn metadata.
 - main_category null: 0 / 11.035 / 20.283; extras author/subtitle ở Video Games/Industrial: 416 / 121 rows. Store không tự là brand. Không có collisions ở review_user/review_parent/metadata_parent đã đo.
 
-Nguồn từng run: summary/overview/quality, duplicates/timestamp_units/time_range/id_normalization, user_degree_bins/user_threshold_impact/long_tail, metadata_coverage/matched_content, price_population/summary/bins, sparsity_by_category, processing_gate_impact và temporal_split_diagnostic/temporal_cold_start. [Biên bản đối soát local](../outputs/validation/processing-plan-20261014/evidence.json) giữ checks/SHA256 bảng; outputs ignored không đi cùng clone. Log batch All Beauty mất do lỗi wrapper lịch sử, run/summary/resources còn đủ; xem [history.md](history.md).
+Nguồn từng run: summary/overview/quality, duplicates/timestamp_units/time_range/id_normalization, user_degree_bins/user_threshold_impact/long_tail, metadata_coverage/matched_content, price_population/summary/bins, sparsity_by_category, processing_gate_impact và temporal_split_diagnostic/temporal_cold_start. [Biên bản đối soát local](../outputs/validation/processing-plan-20261014/evidence.json) giữ checks/SHA256 bảng; outputs ignored không đi cùng clone. Log batch All Beauty mất do lỗi wrapper lịch sử, run/summary/resources còn đủ.
 
 ### 8.3. Bằng chứng bổ sung và các phần còn lại
 
