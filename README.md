@@ -87,6 +87,14 @@ Các notebook thực thi trên Kaggle nằm trong thư mục `notebooks/`:
 - Huấn luyện & chấm điểm toàn danh mục: [07 ALS](notebooks/07_kaggle_als_full.ipynb), [08 Content-Based](notebooks/08_kaggle_content_based.ipynb), [09 NCF/NeuMF](notebooks/09_kaggle_ncf.ipynb), [10 DeepFM D0–D2](notebooks/10_kaggle_deepfm.ipynb), [11 Two-Tower TT0–TT2](notebooks/11_kaggle_two_tower.ipynb).
 - Tổng hợp kết quả thực nghiệm 3 ngành: [12 All Beauty](notebooks/12_kaggle_benchmark_all_beauty.ipynb), [13 Video Games](notebooks/13_kaggle_benchmark_video_games.ipynb), [14 Industrial](notebooks/14_kaggle_benchmark_industrial.ipynb), kéo kết quả về local qua `python tools/gold/Pull-KaggleBenchmark.py`.
 
+**Tài nguyên kết quả sau huấn luyện trên Kaggle (Mô hình chủ lực & Notebook tổng hợp):**
+
+| Ngành hàng | Dataset mô hình chủ lực (Kaggle) | Notebook tổng hợp Benchmark (Kaggle) |
+| :--- | :--- | :--- |
+| **All Beauty** | `Content-Based (MiniLM-L6-v2)`: [gold-content-results-all-beauty-v1](https://www.kaggle.com/datasets/thoandanh/gold-content-results-all-beauty-v1) | [all-beauty-benchmark](https://www.kaggle.com/code/thoandanh/all-beauty-benchmark) |
+| **Video Games** | `Two-Tower TT2`: [gold-tt2-results-video-games](https://www.kaggle.com/datasets/thoandanh/gold-tt2-results-video-games) | [video-games-benchmark](https://www.kaggle.com/code/thoandanh/video-games-benchmark) |
+| **Industrial & Scientific** | `Implicit ALS (128-d)`: [gold-als-results-industrial-and-scientific-v1](https://www.kaggle.com/datasets/thoandanh/gold-als-results-industrial-and-scientific-v1) | [benchmark-industry](https://www.kaggle.com/code/thoandanh/benchmark-industry) |
+
 ### Bước 4. Khởi chạy hệ thống Serving & Web Demo
 
 **Cách 1 — Chạy tự động toàn bộ bằng 1 lệnh ([Start-Demo.ps1](Start-Demo.ps1)):**
@@ -101,17 +109,23 @@ Các notebook thực thi trên Kaggle nằm trong thư mục `notebooks/`:
 # Nếu muốn nạp mới lại hoàn toàn 4 bảng PostgreSQL từ dữ liệu Gold:
 & ./Start-Demo.ps1 -Bootstrap
 
+# (Nếu dựng trên máy mới sau khi bootstrap xong, tải 3 mô hình chủ lực từ Kaggle để đồng bộ Top-20 vào PostgreSQL)
+python -X utf8 tools/warehouse/pull_champion_models.py
+
 # Xóa nhanh các tương tác bấm thử (web_live) trong 1 giây khi đang chạy Demo:
 Invoke-RestMethod -Method Post -Uri "http://127.0.0.1:8000/api/session/reset"
 ~~~
+
+*(Lưu ý: bước `pull_champion_models.py` chỉ cần chạy 1 lần sau khi bootstrap kho dữ liệu trên máy mới do `artifacts/serving/` nằm trong `.gitignore`; nếu bỏ qua, FastAPI sẽ tự động dùng nhánh dự phòng cục bộ `CF + TF-IDF`.)*
 
 **Cách 2 — Chạy tách riêng từng cửa sổ PowerShell (để xem log trực tiếp):**
 
 ~~~powershell
 # Cửa sổ 1: Bật PostgreSQL 16 và Apache Flume đồng bộ web_events
 docker compose -f compose.yaml -f compose.datanodes.yaml -f compose.demo.yaml up -d postgres hdfs-init flume
-# (Chỉ chạy dòng dưới ở lần đầu khi bảng items trong PostgreSQL chưa có dữ liệu)
+# (Chỉ chạy 2 dòng dưới ở lần đầu sau khi dựng mới PostgreSQL để nạp dữ liệu và tải mô hình chủ lực từ Kaggle)
 python -X utf8 tools/warehouse/bootstrap_warehouse.py
+python -X utf8 tools/warehouse/pull_champion_models.py
 
 # Cửa sổ 2: Chạy FastAPI Serving Backend (cổng 8000)
 python -m uvicorn apps.api.main:app --host 127.0.0.1 --port 8000 --reload
